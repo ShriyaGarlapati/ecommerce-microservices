@@ -1,0 +1,99 @@
+# ================================
+# 1️⃣ SERVER CONFIGURATION
+# ================================
+server:
+  port: 8081                      # This service listens on port 8081
+
+    # All endpoints are prefixed with /api/users (e.g. /api/users/register)
+
+# ================================
+# 2️⃣ SPRING APPLICATION NAME
+# ================================
+spring:
+  application:
+    name: user-service          # This logical name appears in Eureka dashboard as USER-SERVICE
+
+  # ------------------------------
+  # 2.1 PostgreSQL DATABASE CONFIG
+  # ------------------------------
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ecommerce?currentSchema=user_service  # Database URL (host:port/dbname)
+    username: postgres                              # DB username (you said this is correct)
+    password: PasswordPostgreSQL                    # DB password (set in Postgres)
+    driver-class-name: org.postgresql.Driver        # JDBC driver class
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true                  # Prints SQL queries in console for learning/debugging
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect  # Tells Hibernate it's talking to PostgreSQL
+        format_sql: true                                  # Pretty-print SQL in logs
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: user-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  # ------------------------------
+  # 2.2 REDIS CONFIG (FOR SESSIONS / CACHING)
+  # ------------------------------
+  data:
+    redis:
+      host: localhost               # Redis running on your local machine
+      port: 6379                    # Default Redis port
+
+  session:
+    store-type: redis               # Instructs Spring Session to store HTTP sessions in Redis
+    timeout: 30m                    # Session timeout = 30 minutes
+    redis:
+      namespace: user-service
+      # Prefix for Redis keys belonging to this service
+
+# ================================
+# 3️⃣ EUREKA CLIENT CONFIG
+# ================================
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/  # URL of your Eureka Server (NOT NECESSARY AS V R USING DEFAULT PORT: 8761 FOR EUREKA SERVER)
+    register-with-eureka: true                    # Register this service on startup
+    fetch-registry: true                          # Fetch registry info about other services
+  instance:
+    prefer-ip-address: true                       # Registers using IP instead of hostname
+    instance-id: ${spring.application.name}:${server.port}  # Unique ID visible in Eureka dashboard
+
+# ================================
+# 4️⃣ JWT CONFIGURATION
+# ================================
+jwt:
+  # Long, random secret used to sign JWT tokens.
+  # In production, store this in AWS Secrets Manager / environment variable.
+  secret: mySuperLongAndRandomJwtSigningSecretKey1234567890ABCDEF
+
+# ================================
+# 5️⃣ ACTUATOR / METRICS (OPTIONAL BUT GOOD)
+# ================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus   # Allows Prometheus/Grafana to scrape metrics
+  endpoint:
+    health:
+      show-details: always                        # Shows DB/Redis health details
+
+# ================================
+# 6️⃣ LOGGING LEVELS
+# ================================
+logging:
+  level:
+    com.ecommerce.user: DEBUG                     # Your code logs in DEBUG for learning
+    org.springframework.security: INFO            # Security logs (auth/denied/etc.)
+    org.springframework.cloud.netflix: INFO       # Eureka client logs

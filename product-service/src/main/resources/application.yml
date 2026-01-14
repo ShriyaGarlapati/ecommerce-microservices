@@ -1,0 +1,71 @@
+# 1. SERVER CONFIGURATION
+server:
+  port: 8082                # Product Service will run on http://localhost:8082
+  servlet:
+    context-path: /api/products/  # All endpoints will start with /api/products
+
+# 2. SPRING APPLICATION NAME (for Eureka, logging, etc.)
+spring:
+  application:
+    name: product-service   # This name appears in Eureka as PRODUCT-SERVICE
+
+  # 2.1 DATASOURCE: PostgreSQL connection
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ecommerce?currentSchema=product_service
+    username: postgres
+    password: PasswordPostgreSQL
+    driver-class-name: org.postgresql.Driver
+
+  # 2.2 JPA / HIBERNATE SETTINGS
+  jpa:
+    hibernate:
+      ddl-auto: update    # Validate schema; do NOT create/alter tables
+    show-sql: true          # Show SQL for learning/debugging
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Alternative way instead of currentSchema:
+        # default_schema: product_service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: product-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+
+
+# 3. EUREKA CLIENT CONFIGURATION
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# 4. MANAGEMENT / ACTUATOR (for health, metrics, Prometheus later)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+# 5. LOGGING LEVELS
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    com.ecommerce.product: DEBUG  # Your product-service package logs in DEBUG
